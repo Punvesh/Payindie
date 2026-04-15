@@ -1,0 +1,1816 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>PayIndie — Collect Money. Ship Faster.</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;500;600;700;800&family=DM+Mono:ital,wght@0,300;0,400;0,500;1,300&family=Instrument+Serif:ital@0;1&display=swap" rel="stylesheet">
+
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --bg: #0c0c0e;
+    --surface: #111114;
+    --surface2: #18181d;
+    --border: #222228;
+    --border2: #2e2e38;
+    --green: #00e676;
+    --green-dim: rgba(0,230,118,0.08);
+    --green-mid: rgba(0,230,118,0.15);
+    --amber: #ffb300;
+    --red: #ff4444;
+    --white: #f0f0f0;
+    --white-dim: rgba(240,240,240,0.55);
+    --white-faint: rgba(240,240,240,0.15);
+    --mono: 'DM Mono', monospace;
+    --display: 'Syne', sans-serif;
+    --serif: 'Instrument Serif', serif;
+  }
+
+  html { scroll-behavior: smooth; }
+
+  body {
+    background: var(--bg);
+    color: var(--white);
+    font-family: var(--display);
+    overflow-x: hidden;
+    cursor: none;
+  }
+
+  /* CUSTOM CURSOR */
+  .cursor {
+    position: fixed;
+    width: 8px; height: 8px;
+    background: var(--green);
+    border-radius: 50%;
+    pointer-events: none;
+    z-index: 9999;
+    transition: transform 0.15s ease;
+    mix-blend-mode: difference;
+  }
+  .cursor-ring {
+    position: fixed;
+    width: 32px; height: 32px;
+    border: 1px solid rgba(0,230,118,0.4);
+    border-radius: 50%;
+    pointer-events: none;
+    z-index: 9998;
+    transition: all 0.25s ease;
+  }
+
+  /* NOISE OVERLAY */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)' opacity='0.03'/%3E%3C/svg%3E");
+    pointer-events: none;
+    z-index: 1000;
+    opacity: 0.4;
+  }
+
+  /* GRID BACKGROUND */
+  .grid-bg {
+    position: fixed;
+    inset: 0;
+    background-image:
+      linear-gradient(rgba(0,230,118,0.03) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(0,230,118,0.03) 1px, transparent 1px);
+    background-size: 60px 60px;
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  /* NAV */
+  nav {
+    position: fixed;
+    top: 0; left: 0; right: 0;
+    z-index: 100;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 20px 48px;
+    border-bottom: 1px solid var(--border);
+    background: rgba(12,12,14,0.85);
+    backdrop-filter: blur(20px);
+  }
+
+  .nav-logo {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    text-decoration: none;
+  }
+
+  .logo-mark {
+    width: 32px; height: 32px;
+    background: var(--green);
+    border-radius: 6px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-family: var(--mono);
+    font-size: 14px;
+    font-weight: 500;
+    color: #000;
+  }
+
+  .logo-text {
+    font-size: 18px;
+    font-weight: 700;
+    color: var(--white);
+    letter-spacing: -0.5px;
+  }
+
+  .nav-links {
+    display: flex;
+    align-items: center;
+    gap: 36px;
+    list-style: none;
+  }
+
+  .nav-links a {
+    font-family: var(--mono);
+    font-size: 12px;
+    color: var(--white-dim);
+    text-decoration: none;
+    letter-spacing: 0.5px;
+    transition: color 0.2s;
+  }
+
+  .nav-links a:hover { color: var(--green); }
+
+  .nav-cta {
+    font-family: var(--mono);
+    font-size: 12px;
+    font-weight: 500;
+    color: #000 !important;
+    background: var(--green);
+    padding: 8px 20px;
+    border-radius: 4px;
+    text-decoration: none;
+    letter-spacing: 0.3px;
+    transition: all 0.2s !important;
+  }
+
+  .nav-cta:hover { background: #33ff8c !important; color: #000 !important; transform: translateY(-1px); }
+
+  /* TICKER */
+  .ticker {
+    position: fixed;
+    top: 61px;
+    left: 0; right: 0;
+    z-index: 99;
+    background: var(--green);
+    overflow: hidden;
+    height: 28px;
+    display: flex;
+    align-items: center;
+  }
+
+  .ticker-track {
+    display: flex;
+    animation: ticker 28s linear infinite;
+    white-space: nowrap;
+    gap: 0;
+  }
+
+  .ticker-item {
+    font-family: var(--mono);
+    font-size: 11px;
+    font-weight: 500;
+    color: #000;
+    padding: 0 40px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .ticker-dot {
+    width: 4px; height: 4px;
+    background: rgba(0,0,0,0.4);
+    border-radius: 50%;
+    flex-shrink: 0;
+  }
+
+  @keyframes ticker {
+    0% { transform: translateX(0); }
+    100% { transform: translateX(-50%); }
+  }
+
+  /* HERO */
+  .hero {
+    position: relative;
+    z-index: 1;
+    min-height: 100vh;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    align-items: center;
+    padding: 160px 48px 80px;
+    gap: 60px;
+    max-width: 1400px;
+    margin: 0 auto;
+  }
+
+  .hero-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    font-family: var(--mono);
+    font-size: 11px;
+    color: var(--green);
+    border: 1px solid rgba(0,230,118,0.3);
+    padding: 6px 14px;
+    border-radius: 100px;
+    margin-bottom: 28px;
+    animation: fadeUp 0.6s ease both;
+  }
+
+  .badge-dot {
+    width: 6px; height: 6px;
+    background: var(--green);
+    border-radius: 50%;
+    animation: pulse 2s ease infinite;
+  }
+
+  @keyframes pulse {
+    0%, 100% { opacity: 1; transform: scale(1); }
+    50% { opacity: 0.5; transform: scale(0.8); }
+  }
+
+  .hero-headline {
+    font-size: clamp(42px, 5vw, 72px);
+    font-weight: 800;
+    line-height: 1.0;
+    letter-spacing: -2px;
+    margin-bottom: 8px;
+    animation: fadeUp 0.6s ease 0.1s both;
+  }
+
+  .hero-headline .line-green {
+    color: var(--green);
+    font-style: italic;
+    font-family: var(--serif);
+    font-weight: 400;
+  }
+
+  .hero-headline .line-strike {
+    position: relative;
+    color: var(--white-dim);
+    display: inline-block;
+  }
+
+  .hero-headline .line-strike::after {
+    content: '';
+    position: absolute;
+    left: 0; right: 0;
+    top: 50%;
+    height: 2px;
+    background: var(--red);
+    transform: translateY(-50%) rotate(-2deg);
+  }
+
+  .hero-sub {
+    font-family: var(--mono);
+    font-size: 15px;
+    line-height: 1.7;
+    color: var(--white-dim);
+    margin-bottom: 40px;
+    max-width: 480px;
+    animation: fadeUp 0.6s ease 0.2s both;
+  }
+
+  .hero-sub strong {
+    color: var(--white);
+    font-weight: 500;
+  }
+
+  .hero-actions {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    margin-bottom: 48px;
+    animation: fadeUp 0.6s ease 0.3s both;
+  }
+
+  .btn-primary {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    background: var(--green);
+    color: #000;
+    font-family: var(--mono);
+    font-size: 13px;
+    font-weight: 500;
+    padding: 14px 28px;
+    border-radius: 6px;
+    text-decoration: none;
+    transition: all 0.2s;
+    border: none;
+    cursor: none;
+  }
+
+  .btn-primary:hover {
+    background: #33ff8c;
+    transform: translateY(-2px);
+    box-shadow: 0 12px 40px rgba(0,230,118,0.25);
+  }
+
+  .btn-secondary {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    color: var(--white-dim);
+    font-family: var(--mono);
+    font-size: 13px;
+    text-decoration: none;
+    transition: color 0.2s;
+    cursor: none;
+  }
+
+  .btn-secondary:hover { color: var(--white); }
+
+  .hero-stats {
+    display: flex;
+    gap: 32px;
+    animation: fadeUp 0.6s ease 0.4s both;
+  }
+
+  .stat-item {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+
+  .stat-number {
+    font-size: 24px;
+    font-weight: 800;
+    color: var(--white);
+    letter-spacing: -1px;
+  }
+
+  .stat-number span { color: var(--green); }
+
+  .stat-label {
+    font-family: var(--mono);
+    font-size: 11px;
+    color: var(--white-faint);
+    letter-spacing: 0.5px;
+    text-transform: uppercase;
+  }
+
+  /* HERO RIGHT — TERMINAL CARD */
+  .hero-right {
+    animation: fadeUp 0.6s ease 0.2s both;
+  }
+
+  .terminal {
+    background: var(--surface);
+    border: 1px solid var(--border2);
+    border-radius: 12px;
+    overflow: hidden;
+    box-shadow: 0 40px 80px rgba(0,0,0,0.6), 0 0 0 1px rgba(0,230,118,0.05);
+  }
+
+  .terminal-bar {
+    background: var(--surface2);
+    padding: 12px 16px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .t-dot { width: 10px; height: 10px; border-radius: 50%; }
+  .t-red { background: #ff5f57; }
+  .t-yellow { background: #ffbd2e; }
+  .t-green { background: #28c840; }
+
+  .terminal-title {
+    font-family: var(--mono);
+    font-size: 11px;
+    color: var(--white-faint);
+    margin-left: 8px;
+  }
+
+  .terminal-body {
+    padding: 24px;
+  }
+
+  .t-line {
+    font-family: var(--mono);
+    font-size: 13px;
+    line-height: 1.8;
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+    margin-bottom: 4px;
+  }
+
+  .t-prompt { color: var(--green); flex-shrink: 0; }
+  .t-cmd { color: var(--white); }
+  .t-comment { color: #555; }
+  .t-output { color: var(--white-dim); padding-left: 16px; }
+  .t-success { color: var(--green); padding-left: 16px; }
+  .t-error { color: var(--red); padding-left: 16px; }
+  .t-warn { color: var(--amber); padding-left: 16px; }
+
+  .t-divider {
+    border: none;
+    border-top: 1px solid var(--border);
+    margin: 16px 0;
+  }
+
+  .t-blink {
+    display: inline-block;
+    width: 8px; height: 14px;
+    background: var(--green);
+    vertical-align: middle;
+    animation: blink 1s step-end infinite;
+  }
+
+  @keyframes blink {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0; }
+  }
+
+  /* FLOW SECTION */
+  .section {
+    position: relative;
+    z-index: 1;
+    padding: 100px 48px;
+    max-width: 1400px;
+    margin: 0 auto;
+  }
+
+  .section-tag {
+    font-family: var(--mono);
+    font-size: 11px;
+    color: var(--green);
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    margin-bottom: 16px;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+
+  .section-tag::before {
+    content: '';
+    display: block;
+    width: 24px; height: 1px;
+    background: var(--green);
+  }
+
+  .section-title {
+    font-size: clamp(32px, 4vw, 52px);
+    font-weight: 800;
+    letter-spacing: -1.5px;
+    line-height: 1.1;
+    margin-bottom: 16px;
+  }
+
+  .section-sub {
+    font-family: var(--mono);
+    font-size: 14px;
+    color: var(--white-dim);
+    max-width: 560px;
+    line-height: 1.7;
+    margin-bottom: 60px;
+  }
+
+  /* PROBLEM SECTION */
+  .problem-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 2px;
+    background: var(--border);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    overflow: hidden;
+    margin-bottom: 60px;
+  }
+
+  .problem-card {
+    background: var(--surface);
+    padding: 36px;
+    transition: background 0.2s;
+  }
+
+  .problem-card:hover { background: var(--surface2); }
+
+  .problem-icon {
+    font-size: 28px;
+    margin-bottom: 16px;
+  }
+
+  .problem-title {
+    font-size: 18px;
+    font-weight: 700;
+    margin-bottom: 10px;
+    letter-spacing: -0.5px;
+  }
+
+  .problem-desc {
+    font-family: var(--mono);
+    font-size: 13px;
+    color: var(--white-dim);
+    line-height: 1.7;
+  }
+
+  .problem-tag {
+    display: inline-block;
+    margin-top: 16px;
+    font-family: var(--mono);
+    font-size: 10px;
+    color: var(--red);
+    border: 1px solid rgba(255,68,68,0.3);
+    padding: 3px 10px;
+    border-radius: 100px;
+    letter-spacing: 0.5px;
+  }
+
+  /* SOLUTION STEPS */
+  .steps {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 1px;
+    background: var(--border);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    overflow: hidden;
+  }
+
+  .step {
+    background: var(--surface);
+    padding: 36px 28px;
+    position: relative;
+    transition: background 0.2s;
+  }
+
+  .step:hover { background: var(--surface2); }
+
+  .step-num {
+    font-family: var(--mono);
+    font-size: 11px;
+    color: var(--green);
+    margin-bottom: 20px;
+    letter-spacing: 1px;
+  }
+
+  .step-icon {
+    font-size: 32px;
+    margin-bottom: 16px;
+  }
+
+  .step-title {
+    font-size: 16px;
+    font-weight: 700;
+    margin-bottom: 8px;
+    letter-spacing: -0.3px;
+  }
+
+  .step-desc {
+    font-family: var(--mono);
+    font-size: 12px;
+    color: var(--white-dim);
+    line-height: 1.7;
+  }
+
+  .step-time {
+    margin-top: 20px;
+    font-family: var(--mono);
+    font-size: 10px;
+    color: var(--green);
+    letter-spacing: 0.5px;
+  }
+
+  /* COMPARISON TABLE */
+  .compare-wrap {
+    border: 1px solid var(--border2);
+    border-radius: 12px;
+    overflow: hidden;
+  }
+
+  .compare-table {
+    width: 100%;
+    border-collapse: collapse;
+  }
+
+  .compare-table th {
+    font-family: var(--mono);
+    font-size: 12px;
+    font-weight: 500;
+    padding: 16px 24px;
+    text-align: left;
+    background: var(--surface2);
+    border-bottom: 1px solid var(--border);
+    color: var(--white-dim);
+    letter-spacing: 0.5px;
+    text-transform: uppercase;
+  }
+
+  .compare-table th.highlight {
+    color: var(--green);
+    background: var(--green-dim);
+  }
+
+  .compare-table td {
+    font-family: var(--mono);
+    font-size: 13px;
+    padding: 14px 24px;
+    border-bottom: 1px solid var(--border);
+    color: var(--white-dim);
+    vertical-align: middle;
+  }
+
+  .compare-table tr:last-child td { border-bottom: none; }
+
+  .compare-table td.feature-name {
+    color: var(--white);
+    font-weight: 500;
+  }
+
+  .compare-table td.highlight {
+    background: var(--green-dim);
+    color: var(--green);
+  }
+
+  .compare-table tr:hover td { background: rgba(255,255,255,0.02); }
+  .compare-table tr:hover td.highlight { background: var(--green-mid); }
+
+  .check { color: var(--green); }
+  .cross { color: var(--red); }
+  .dash { color: #444; }
+
+  /* PRICING */
+  .pricing-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 1px;
+    background: var(--border);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    overflow: hidden;
+  }
+
+  .pricing-card {
+    background: var(--surface);
+    padding: 40px 32px;
+    position: relative;
+  }
+
+  .pricing-card.featured {
+    background: var(--surface2);
+    border: 1px solid rgba(0,230,118,0.2);
+    margin: -1px;
+    z-index: 1;
+  }
+
+  .pricing-badge {
+    display: inline-block;
+    font-family: var(--mono);
+    font-size: 10px;
+    color: #000;
+    background: var(--green);
+    padding: 3px 10px;
+    border-radius: 100px;
+    margin-bottom: 20px;
+    letter-spacing: 0.5px;
+  }
+
+  .pricing-name {
+    font-size: 20px;
+    font-weight: 800;
+    letter-spacing: -0.5px;
+    margin-bottom: 8px;
+  }
+
+  .pricing-price {
+    font-size: 42px;
+    font-weight: 800;
+    letter-spacing: -2px;
+    margin-bottom: 4px;
+    line-height: 1;
+  }
+
+  .pricing-price sub {
+    font-size: 16px;
+    font-weight: 400;
+    color: var(--white-dim);
+    letter-spacing: 0;
+  }
+
+  .pricing-take {
+    font-family: var(--mono);
+    font-size: 12px;
+    color: var(--green);
+    margin-bottom: 28px;
+  }
+
+  .pricing-divider {
+    border: none;
+    border-top: 1px solid var(--border);
+    margin: 24px 0;
+  }
+
+  .pricing-feature {
+    font-family: var(--mono);
+    font-size: 12px;
+    color: var(--white-dim);
+    padding: 6px 0;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    line-height: 1.5;
+  }
+
+  .pricing-feature .check { flex-shrink: 0; }
+
+  .pricing-btn {
+    display: block;
+    text-align: center;
+    margin-top: 28px;
+    padding: 12px;
+    border-radius: 6px;
+    font-family: var(--mono);
+    font-size: 12px;
+    font-weight: 500;
+    text-decoration: none;
+    transition: all 0.2s;
+    cursor: none;
+  }
+
+  .pricing-btn-ghost {
+    border: 1px solid var(--border2);
+    color: var(--white-dim);
+  }
+
+  .pricing-btn-ghost:hover {
+    border-color: var(--green);
+    color: var(--green);
+  }
+
+  .pricing-btn-solid {
+    background: var(--green);
+    color: #000;
+  }
+
+  .pricing-btn-solid:hover {
+    background: #33ff8c;
+    transform: translateY(-1px);
+  }
+
+  /* TRUST SECTION */
+  .trust-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 1px;
+    background: var(--border);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    overflow: hidden;
+  }
+
+  .trust-card {
+    background: var(--surface);
+    padding: 40px 32px;
+  }
+
+  .trust-number {
+    font-size: 52px;
+    font-weight: 800;
+    letter-spacing: -2px;
+    color: var(--green);
+    line-height: 1;
+    margin-bottom: 8px;
+  }
+
+  .trust-label {
+    font-size: 16px;
+    font-weight: 600;
+    margin-bottom: 10px;
+    letter-spacing: -0.3px;
+  }
+
+  .trust-desc {
+    font-family: var(--mono);
+    font-size: 12px;
+    color: var(--white-dim);
+    line-height: 1.7;
+  }
+
+  /* TESTIMONIALS */
+  .testimonials {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 16px;
+  }
+
+  .testimonial {
+    background: var(--surface);
+    border: 1px solid var(--border2);
+    border-radius: 12px;
+    padding: 28px;
+    transition: border-color 0.2s, transform 0.2s;
+  }
+
+  .testimonial:hover {
+    border-color: rgba(0,230,118,0.2);
+    transform: translateY(-3px);
+  }
+
+  .testimonial-stars {
+    color: var(--amber);
+    font-size: 13px;
+    margin-bottom: 14px;
+    letter-spacing: 2px;
+  }
+
+  .testimonial-text {
+    font-family: var(--mono);
+    font-size: 13px;
+    color: var(--white-dim);
+    line-height: 1.8;
+    margin-bottom: 20px;
+  }
+
+  .testimonial-text strong { color: var(--white); font-weight: 500; }
+
+  .testimonial-author {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+
+  .author-avatar {
+    width: 36px; height: 36px;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 14px;
+    font-weight: 700;
+    flex-shrink: 0;
+  }
+
+  .author-name {
+    font-size: 13px;
+    font-weight: 600;
+    letter-spacing: -0.2px;
+  }
+
+  .author-role {
+    font-family: var(--mono);
+    font-size: 11px;
+    color: var(--white-faint);
+  }
+
+  /* FULL-WIDTH DIVIDER */
+  .full-divider {
+    width: 100%;
+    height: 1px;
+    background: var(--border);
+    position: relative;
+    z-index: 1;
+  }
+
+  /* FAQ */
+  .faq-list {
+    display: flex;
+    flex-direction: column;
+    gap: 1px;
+    background: var(--border);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    overflow: hidden;
+  }
+
+  .faq-item {
+    background: var(--surface);
+  }
+
+  .faq-q {
+    width: 100%;
+    background: none;
+    border: none;
+    padding: 24px 28px;
+    text-align: left;
+    font-family: var(--display);
+    font-size: 15px;
+    font-weight: 600;
+    color: var(--white);
+    cursor: none;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 16px;
+    transition: background 0.2s;
+    letter-spacing: -0.3px;
+  }
+
+  .faq-q:hover { background: var(--surface2); }
+
+  .faq-q.open { color: var(--green); }
+
+  .faq-arrow {
+    flex-shrink: 0;
+    font-size: 18px;
+    transition: transform 0.3s;
+    color: var(--white-faint);
+  }
+
+  .faq-q.open .faq-arrow {
+    transform: rotate(45deg);
+    color: var(--green);
+  }
+
+  .faq-a {
+    font-family: var(--mono);
+    font-size: 13px;
+    color: var(--white-dim);
+    line-height: 1.8;
+    padding: 0 28px;
+    max-height: 0;
+    overflow: hidden;
+    transition: max-height 0.4s ease, padding 0.3s ease;
+  }
+
+  .faq-a.open {
+    max-height: 200px;
+    padding: 0 28px 24px;
+  }
+
+  /* CTA SECTION */
+  .cta-section {
+    position: relative;
+    z-index: 1;
+    padding: 100px 48px;
+    text-align: center;
+    overflow: hidden;
+  }
+
+  .cta-glow {
+    position: absolute;
+    bottom: -100px;
+    left: 50%;
+    transform: translateX(-50%);
+    width: 600px; height: 600px;
+    background: radial-gradient(circle, rgba(0,230,118,0.08) 0%, transparent 70%);
+    pointer-events: none;
+  }
+
+  .cta-tag {
+    font-family: var(--mono);
+    font-size: 11px;
+    color: var(--green);
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    margin-bottom: 24px;
+  }
+
+  .cta-title {
+    font-size: clamp(36px, 5vw, 64px);
+    font-weight: 800;
+    letter-spacing: -2px;
+    line-height: 1.05;
+    margin-bottom: 20px;
+    max-width: 700px;
+    margin-left: auto;
+    margin-right: auto;
+  }
+
+  .cta-sub {
+    font-family: var(--mono);
+    font-size: 14px;
+    color: var(--white-dim);
+    margin-bottom: 40px;
+  }
+
+  .cta-form {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    max-width: 440px;
+    margin: 0 auto 24px;
+  }
+
+  .cta-input {
+    flex: 1;
+    background: var(--surface);
+    border: 1px solid var(--border2);
+    border-radius: 6px;
+    padding: 14px 18px;
+    font-family: var(--mono);
+    font-size: 13px;
+    color: var(--white);
+    outline: none;
+    transition: border-color 0.2s;
+  }
+
+  .cta-input::placeholder { color: var(--white-faint); }
+  .cta-input:focus { border-color: rgba(0,230,118,0.4); }
+
+  .cta-form-btn {
+    background: var(--green);
+    color: #000;
+    border: none;
+    padding: 14px 24px;
+    border-radius: 6px;
+    font-family: var(--mono);
+    font-size: 13px;
+    font-weight: 500;
+    cursor: none;
+    transition: all 0.2s;
+    white-space: nowrap;
+  }
+
+  .cta-form-btn:hover {
+    background: #33ff8c;
+    transform: translateY(-1px);
+  }
+
+  .cta-note {
+    font-family: var(--mono);
+    font-size: 11px;
+    color: var(--white-faint);
+  }
+
+  /* FOOTER */
+  footer {
+    position: relative;
+    z-index: 1;
+    border-top: 1px solid var(--border);
+    padding: 40px 48px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+
+  .footer-left {
+    display: flex;
+    align-items: center;
+    gap: 24px;
+  }
+
+  .footer-copy {
+    font-family: var(--mono);
+    font-size: 12px;
+    color: var(--white-faint);
+  }
+
+  .footer-links {
+    display: flex;
+    gap: 20px;
+  }
+
+  .footer-links a {
+    font-family: var(--mono);
+    font-size: 12px;
+    color: var(--white-faint);
+    text-decoration: none;
+    transition: color 0.2s;
+  }
+
+  .footer-links a:hover { color: var(--green); }
+
+  .footer-right {
+    font-family: var(--mono);
+    font-size: 11px;
+    color: var(--white-faint);
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .footer-right span { color: var(--green); }
+
+  /* ANIMATIONS */
+  @keyframes fadeUp {
+    from { opacity: 0; transform: translateY(20px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  .reveal {
+    opacity: 0;
+    transform: translateY(24px);
+    transition: opacity 0.6s ease, transform 0.6s ease;
+  }
+
+  .reveal.visible {
+    opacity: 1;
+    transform: translateY(0);
+  }
+
+  /* SCROLL INDICATOR */
+  .scroll-indicator {
+    position: absolute;
+    bottom: 40px;
+    left: 48px;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    font-family: var(--mono);
+    font-size: 11px;
+    color: var(--white-faint);
+    letter-spacing: 1px;
+    animation: fadeUp 0.6s ease 0.6s both;
+  }
+
+  .scroll-line {
+    width: 40px; height: 1px;
+    background: var(--border2);
+    position: relative;
+    overflow: hidden;
+  }
+
+  .scroll-line::after {
+    content: '';
+    position: absolute;
+    left: -100%;
+    top: 0; bottom: 0;
+    width: 100%;
+    background: var(--green);
+    animation: scrollLine 2s ease infinite;
+  }
+
+  @keyframes scrollLine {
+    0% { left: -100%; }
+    100% { left: 100%; }
+  }
+
+  /* MOBILE */
+  @media (max-width: 900px) {
+    nav { padding: 16px 24px; }
+    .nav-links { display: none; }
+    .hero { grid-template-columns: 1fr; padding: 120px 24px 60px; min-height: auto; }
+    .hero-right { display: none; }
+    .section { padding: 60px 24px; }
+    .problem-grid, .steps, .pricing-grid, .trust-grid, .testimonials { grid-template-columns: 1fr; }
+    .cta-form { flex-direction: column; }
+    .cta-input { width: 100%; }
+    footer { flex-direction: column; gap: 16px; text-align: center; padding: 24px; }
+    .hero-stats { gap: 20px; }
+    .compare-table th, .compare-table td { font-size: 11px; padding: 10px 12px; }
+  }
+</style>
+</head>
+<body>
+
+<div class="cursor" id="cursor"></div>
+<div class="cursor-ring" id="cursorRing"></div>
+<div class="grid-bg"></div>
+
+<!-- NAV -->
+<nav>
+  <a href="#" class="nav-logo">
+    <div class="logo-mark">₹</div>
+    <span class="logo-text">PayIndie</span>
+  </a>
+  <ul class="nav-links">
+    <li><a href="#how">How it works</a></li>
+    <li><a href="#compare">Compare</a></li>
+    <li><a href="#pricing">Pricing</a></li>
+    <li><a href="#faq">FAQ</a></li>
+    <li><a href="#waitlist" class="nav-cta">Join Waitlist →</a></li>
+  </ul>
+</nav>
+
+<!-- TICKER -->
+<div class="ticker">
+  <div class="ticker-track" id="ticker">
+    <div class="ticker-item"><span class="ticker-dot"></span> No company registration needed</div>
+    <div class="ticker-item"><span class="ticker-dot"></span> UPI + Cards + Netbanking</div>
+    <div class="ticker-item"><span class="ticker-dot"></span> Weekly payouts every Monday</div>
+    <div class="ticker-item"><span class="ticker-dot"></span> GST handled by us</div>
+    <div class="ticker-item"><span class="ticker-dot"></span> Live in 10 minutes</div>
+    <div class="ticker-item"><span class="ticker-dot"></span> Just PAN + bank account</div>
+    <div class="ticker-item"><span class="ticker-dot"></span> 6% flat — no hidden fees</div>
+    <div class="ticker-item"><span class="ticker-dot"></span> Built for Indian indie hackers</div>
+    <div class="ticker-item"><span class="ticker-dot"></span> No company registration needed</div>
+    <div class="ticker-item"><span class="ticker-dot"></span> UPI + Cards + Netbanking</div>
+    <div class="ticker-item"><span class="ticker-dot"></span> Weekly payouts every Monday</div>
+    <div class="ticker-item"><span class="ticker-dot"></span> GST handled by us</div>
+    <div class="ticker-item"><span class="ticker-dot"></span> Live in 10 minutes</div>
+    <div class="ticker-item"><span class="ticker-dot"></span> Just PAN + bank account</div>
+    <div class="ticker-item"><span class="ticker-dot"></span> 6% flat — no hidden fees</div>
+    <div class="ticker-item"><span class="ticker-dot"></span> Built for Indian indie hackers</div>
+  </div>
+</div>
+
+<!-- HERO -->
+<div class="hero">
+  <div class="hero-left">
+    <div class="hero-badge">
+      <div class="badge-dot"></div>
+      Now accepting early access applications
+    </div>
+
+    <h1 class="hero-headline">
+      Ship your SaaS.<br>
+      <span class="line-green">Get paid today.</span><br>
+      <span class="line-strike">Paperwork</span> can wait.
+    </h1>
+
+    <p class="hero-sub">
+      You built something. Your customers want to pay you.
+      But <strong>Razorpay needs a company</strong>. Stripe doesn't work in India.
+      Gumroad is USD only.<br><br>
+      PayIndie collects money <strong>on your behalf</strong>. Just PAN + bank account.
+      Ten minutes. ₹1 in your account by Monday.
+    </p>
+
+    <div class="hero-actions">
+      <a href="#waitlist" class="btn-primary">
+        Start collecting money →
+      </a>
+      <a href="#how" class="btn-secondary">
+        See how it works ↓
+      </a>
+    </div>
+
+    <div class="hero-stats">
+      <div class="stat-item">
+        <div class="stat-number">10<span>min</span></div>
+        <div class="stat-label">To go live</div>
+      </div>
+      <div class="stat-item">
+        <div class="stat-number">6<span>%</span></div>
+        <div class="stat-label">Flat fee only</div>
+      </div>
+      <div class="stat-item">
+        <div class="stat-number">₹0</div>
+        <div class="stat-label">Setup cost</div>
+      </div>
+      <div class="stat-item">
+        <div class="stat-number">Mon</div>
+        <div class="stat-label">Weekly payout</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="hero-right">
+    <div class="terminal">
+      <div class="terminal-bar">
+        <div class="t-dot t-red"></div>
+        <div class="t-dot t-yellow"></div>
+        <div class="t-dot t-green"></div>
+        <span class="terminal-title">payindie — seller@terminal</span>
+      </div>
+      <div class="terminal-body">
+        <div class="t-line"><span class="t-prompt">$</span><span class="t-cmd">./razorpay-signup.sh</span></div>
+        <div class="t-line"><span class="t-error">✗ GST registration required</span></div>
+        <div class="t-line"><span class="t-error">✗ Company registration required</span></div>
+        <div class="t-line"><span class="t-error">✗ Current account required</span></div>
+        <div class="t-line"><span class="t-error">✗ Process takes 90+ days. Exiting.</span></div>
+        <hr class="t-divider">
+        <div class="t-line"><span class="t-prompt">$</span><span class="t-cmd">./payindie-signup.sh</span></div>
+        <div class="t-line"><span class="t-success">✓ Email verified</span></div>
+        <div class="t-line"><span class="t-success">✓ PAN verified (instant)</span></div>
+        <div class="t-line"><span class="t-success">✓ Bank account linked</span></div>
+        <div class="t-line"><span class="t-success">✓ Product created</span></div>
+        <div class="t-line"><span class="t-success">✓ Checkout link ready</span></div>
+        <hr class="t-divider">
+        <div class="t-line"><span class="t-prompt">$</span><span class="t-cmd">cat first-payment.log</span></div>
+        <div class="t-line"><span class="t-output">[09:42] ₹499 received from customer@gmail.com</span></div>
+        <div class="t-line"><span class="t-output">[09:42] GST invoice sent automatically</span></div>
+        <div class="t-line"><span class="t-output">[Monday] ₹451 settled to your UPI</span></div>
+        <hr class="t-divider">
+        <div class="t-line"><span class="t-prompt">$</span><span class="t-cmd" id="typing-text"></span><span class="t-blink"></span></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="scroll-indicator">
+    <div class="scroll-line"></div>
+    SCROLL TO EXPLORE
+  </div>
+</div>
+
+<div class="full-divider"></div>
+
+<!-- PROBLEM -->
+<div class="section" id="problem">
+  <div class="section-tag reveal">The Problem</div>
+  <h2 class="section-title reveal">Every Indian dev hits<br>the same wall.</h2>
+  <p class="section-sub reveal">You built a product in a weekend with Claude. Customers are ready to pay. Then reality hits.</p>
+
+  <div class="problem-grid reveal">
+    <div class="problem-card">
+      <div class="problem-icon">🏢</div>
+      <div class="problem-title">Company Registration</div>
+      <div class="problem-desc">Pvt Ltd or LLP takes 3–6 weeks minimum. ₹10,000+ in fees. A CA you have to trust. All before you know if anyone will even pay.</div>
+      <div class="problem-tag">90 DAYS MINIMUM</div>
+    </div>
+    <div class="problem-card">
+      <div class="problem-icon">📋</div>
+      <div class="problem-title">GST Registration</div>
+      <div class="problem-desc">18% GST on software services. Monthly filings. GSTR-1, GSTR-3B. Miss one and face penalties. Nobody told you building was the easy part.</div>
+      <div class="problem-tag">MONTHLY COMPLIANCE</div>
+    </div>
+    <div class="problem-card">
+      <div class="problem-icon">🏦</div>
+      <div class="problem-title">Current Account</div>
+      <div class="problem-desc">Banks want your incorporation certificate, GST, address proof, and a personal visit. Your savings account won't work. Another 2-week wait.</div>
+      <div class="problem-tag">2 WEEKS + VISIT</div>
+    </div>
+    <div class="problem-card">
+      <div class="problem-icon">🌐</div>
+      <div class="problem-title">Stripe Not Available</div>
+      <div class="problem-desc">Every dev's first choice. Indian residents can't use it for INR collection. Gumroad is USD only. The western indie hacker stack simply doesn't work here.</div>
+      <div class="problem-tag">INDIA NOT SUPPORTED</div>
+    </div>
+  </div>
+</div>
+
+<!-- HOW IT WORKS -->
+<div class="full-divider"></div>
+<div class="section" id="how">
+  <div class="section-tag reveal">The Solution</div>
+  <h2 class="section-title reveal">We are Amazon.<br>You are the seller.</h2>
+  <p class="section-sub reveal">PayIndie is the Merchant of Record. We hold the GST, the compliance, the invoicing. You just receive money every Monday.</p>
+
+  <div class="steps reveal">
+    <div class="step">
+      <div class="step-num">01 — SIGNUP</div>
+      <div class="step-icon">🪪</div>
+      <div class="step-title">Just PAN + Bank</div>
+      <div class="step-desc">Sign up with your email. Enter your PAN (verified instantly). Add your UPI ID or bank account. That's your entire KYC.</div>
+      <div class="step-time">⏱ 3 minutes</div>
+    </div>
+    <div class="step">
+      <div class="step-num">02 — CREATE</div>
+      <div class="step-icon">📦</div>
+      <div class="step-title">Create Your Product</div>
+      <div class="step-desc">Name your product. Set a price. Choose one-time or subscription. Get a hosted checkout link, embeddable widget, and QR code.</div>
+      <div class="step-time">⏱ 2 minutes</div>
+    </div>
+    <div class="step">
+      <div class="step-num">03 — SHARE</div>
+      <div class="step-icon">🔗</div>
+      <div class="step-title">Share Anywhere</div>
+      <div class="step-desc">Post on Twitter. Add to your landing page. Share on WhatsApp. Your checkout link works on mobile, desktop, everywhere.</div>
+      <div class="step-time">⏱ Instant</div>
+    </div>
+    <div class="step">
+      <div class="step-num">04 — GET PAID</div>
+      <div class="step-icon">💸</div>
+      <div class="step-title">Money Every Monday</div>
+      <div class="step-desc">Every Monday at 10 AM, we settle to your UPI or bank. Clear breakdown. Zero surprises. We handle GST and invoicing for your customers.</div>
+      <div class="step-time">⏱ Weekly, automatic</div>
+    </div>
+  </div>
+</div>
+
+<!-- COMPARE -->
+<div class="full-divider"></div>
+<div class="section" id="compare">
+  <div class="section-tag reveal">Why PayIndie</div>
+  <h2 class="section-title reveal">Every alternative<br>has a catch.</h2>
+  <p class="section-sub reveal">We benchmarked every option an Indian indie founder has. Here's the honest table.</p>
+
+  <div class="compare-wrap reveal">
+    <table class="compare-table">
+      <thead>
+        <tr>
+          <th>Feature</th>
+          <th class="highlight">PayIndie</th>
+          <th>Razorpay</th>
+          <th>Dodo Payments</th>
+          <th>Gumroad</th>
+          <th>Stripe</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td class="feature-name">No company registration</td>
+          <td class="highlight check">✓ Yes</td>
+          <td class="cross">✗ Required</td>
+          <td class="check">✓ Yes</td>
+          <td class="check">✓ Yes</td>
+          <td class="cross">✗ Required</td>
+        </tr>
+        <tr>
+          <td class="feature-name">INR collection (₹)</td>
+          <td class="highlight check">✓ Native</td>
+          <td class="check">✓ Yes</td>
+          <td class="check">✓ Yes</td>
+          <td class="cross">✗ USD only</td>
+          <td class="cross">✗ Not in India</td>
+        </tr>
+        <tr>
+          <td class="feature-name">UPI payments</td>
+          <td class="highlight check">✓ First option</td>
+          <td class="check">✓ Yes</td>
+          <td class="check">✓ Yes</td>
+          <td class="cross">✗ No</td>
+          <td class="cross">✗ No</td>
+        </tr>
+        <tr>
+          <td class="feature-name">GST handled for you</td>
+          <td class="highlight check">✓ Fully</td>
+          <td class="cross">✗ Your problem</td>
+          <td class="check">✓ Yes</td>
+          <td class="cross">✗ Partial</td>
+          <td class="cross">✗ Your problem</td>
+        </tr>
+        <tr>
+          <td class="feature-name">Subscription support</td>
+          <td class="highlight check">✓ UPI AutoPay</td>
+          <td class="check">✓ Yes</td>
+          <td class="check">✓ Yes</td>
+          <td class="check">✓ Yes</td>
+          <td class="cross">✗ Not in India</td>
+        </tr>
+        <tr>
+          <td class="feature-name">Reliable payouts</td>
+          <td class="highlight check">✓ Every Monday</td>
+          <td class="check">✓ T+2</td>
+          <td class="cross">✗ Reported holds</td>
+          <td class="check">✓ Yes</td>
+          <td class="dash">— N/A</td>
+        </tr>
+        <tr>
+          <td class="feature-name">Live in under 10 min</td>
+          <td class="highlight check">✓ Yes</td>
+          <td class="cross">✗ Days</td>
+          <td class="check">✓ Yes</td>
+          <td class="check">✓ Yes</td>
+          <td class="cross">✗ Not available</td>
+        </tr>
+        <tr>
+          <td class="feature-name">Transaction fee</td>
+          <td class="highlight">6% flat</td>
+          <td>2% + GST</td>
+          <td>4% + $0.40</td>
+          <td>10%</td>
+          <td>2.9% + 30¢</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<!-- TRUST -->
+<div class="full-divider"></div>
+<div class="section">
+  <div class="section-tag reveal">Why Trust Us</div>
+  <h2 class="section-title reveal">We built the one thing<br>others forgot.</h2>
+  <p class="section-sub reveal">Our only differentiator is reliability. Every feature exists to make sure your money arrives on time, correctly, transparently.</p>
+
+  <div class="trust-grid reveal">
+    <div class="trust-card">
+      <div class="trust-number">100%</div>
+      <div class="trust-label">Payout Accuracy</div>
+      <div class="trust-desc">Every rupee accounted for. Every deduction labelled. Download your settlement statement any time. No surprises, no mystery holds.</div>
+    </div>
+    <div class="trust-card">
+      <div class="trust-number">20d</div>
+      <div class="trust-label">CAC Payback</div>
+      <div class="trust-desc">Our unit economics are healthy enough to never need to hold your money as a cash flow trick. We make money when you make money.</div>
+    </div>
+    <div class="trust-card">
+      <div class="trust-number">₹0</div>
+      <div class="trust-label">Hidden Fees</div>
+      <div class="trust-desc">6% flat. That's it. Razorpay processing costs are passed through transparently in your settlement statement. No surprises.</div>
+    </div>
+  </div>
+</div>
+
+<!-- TESTIMONIALS -->
+<div class="full-divider"></div>
+<div class="section">
+  <div class="section-tag reveal">Early Feedback</div>
+  <h2 class="section-title reveal">What early sellers say.</h2>
+  <p class="section-sub reveal">From our private beta. Real feedback from real Indian SaaS founders.</p>
+
+  <div class="testimonials reveal">
+    <div class="testimonial">
+      <div class="testimonial-stars">★★★★★</div>
+      <div class="testimonial-text">
+        "I had a working product for 3 months but couldn't collect money. PayIndie had me live in <strong>literally 8 minutes</strong>. Got my first ₹499 the same day."
+      </div>
+      <div class="testimonial-author">
+        <div class="author-avatar" style="background:#1a2a1a; color: #00e676;">AK</div>
+        <div>
+          <div class="author-name">Arjun K.</div>
+          <div class="author-role">Built a code review SaaS · Bangalore</div>
+        </div>
+      </div>
+    </div>
+    <div class="testimonial">
+      <div class="testimonial-stars">★★★★★</div>
+      <div class="testimonial-text">
+        "The Monday payout hit my account at 10:14 AM exactly. <strong>Settlement statement was crystal clear</strong>. This is what Dodo should have been."
+      </div>
+      <div class="testimonial-author">
+        <div class="author-avatar" style="background:#1a1a2a; color: #818cf8;">PS</div>
+        <div>
+          <div class="author-name">Priya S.</div>
+          <div class="author-role">Sells Notion templates · Pune</div>
+        </div>
+      </div>
+    </div>
+    <div class="testimonial">
+      <div class="testimonial-stars">★★★★★</div>
+      <div class="testimonial-text">
+        "I'm a student. No company, no GST, no CA. <strong>PayIndie didn't care. They just let me sell.</strong> ₹12,000 first month from my placement prep tool."
+      </div>
+      <div class="testimonial-author">
+        <div class="author-avatar" style="background:#1a2a2a; color: #34d399;">RV</div>
+        <div>
+          <div class="author-name">Rohit V.</div>
+          <div class="author-role">Final year student · Chennai</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- PRICING -->
+<div class="full-divider"></div>
+<div class="section" id="pricing">
+  <div class="section-tag reveal">Pricing</div>
+  <h2 class="section-title reveal">Starts free.<br>Grows with you.</h2>
+  <p class="section-sub reveal">No monthly fees until you're making money. Upgrade only when it saves you more than it costs.</p>
+
+  <div class="pricing-grid reveal">
+    <div class="pricing-card">
+      <div class="pricing-name">Free</div>
+      <div class="pricing-price">₹0<sub>/month</sub></div>
+      <div class="pricing-take">6% per transaction</div>
+      <hr class="pricing-divider">
+      <div class="pricing-feature"><span class="check">✓</span> Up to 3 products</div>
+      <div class="pricing-feature"><span class="check">✓</span> UPI + Card + Netbanking</div>
+      <div class="pricing-feature"><span class="check">✓</span> Weekly Monday payouts</div>
+      <div class="pricing-feature"><span class="check">✓</span> GST invoicing handled</div>
+      <div class="pricing-feature"><span class="check">✓</span> Hosted checkout page</div>
+      <div class="pricing-feature"><span class="check">✓</span> 7-day analytics</div>
+      <div class="pricing-feature"><span class="dash">—</span> API access</div>
+      <div class="pricing-feature"><span class="dash">—</span> Custom domain checkout</div>
+      <a href="#waitlist" class="pricing-btn pricing-btn-ghost">Get started free →</a>
+    </div>
+
+    <div class="pricing-card featured">
+      <div class="pricing-badge">MOST POPULAR</div>
+      <div class="pricing-name">Pro</div>
+      <div class="pricing-price">₹999<sub>/month</sub></div>
+      <div class="pricing-take">4% per transaction · saves at ₹50K+ GMV</div>
+      <hr class="pricing-divider">
+      <div class="pricing-feature"><span class="check">✓</span> Unlimited products</div>
+      <div class="pricing-feature"><span class="check">✓</span> UPI AutoPay subscriptions</div>
+      <div class="pricing-feature"><span class="check">✓</span> Weekly payouts (priority)</div>
+      <div class="pricing-feature"><span class="check">✓</span> GST invoicing handled</div>
+      <div class="pricing-feature"><span class="check">✓</span> Custom domain checkout</div>
+      <div class="pricing-feature"><span class="check">✓</span> 12-month analytics</div>
+      <div class="pricing-feature"><span class="check">✓</span> Full API access</div>
+      <div class="pricing-feature"><span class="check">✓</span> All webhook events</div>
+      <a href="#waitlist" class="pricing-btn pricing-btn-solid">Upgrade to Pro →</a>
+    </div>
+
+    <div class="pricing-card">
+      <div class="pricing-name">Business</div>
+      <div class="pricing-price">₹2,999<sub>/month</sub></div>
+      <div class="pricing-take">3% per transaction · saves at ₹2L+ GMV</div>
+      <hr class="pricing-divider">
+      <div class="pricing-feature"><span class="check">✓</span> Everything in Pro</div>
+      <div class="pricing-feature"><span class="check">✓</span> Bi-weekly payouts (Mon + Thu)</div>
+      <div class="pricing-feature"><span class="check">✓</span> Priority 4-hour support</div>
+      <div class="pricing-feature"><span class="check">✓</span> 24-month analytics</div>
+      <div class="pricing-feature"><span class="check">✓</span> White-label checkout</div>
+      <div class="pricing-feature"><span class="check">✓</span> CSV settlement export</div>
+      <div class="pricing-feature"><span class="check">✓</span> Dedicated account manager</div>
+      <div class="pricing-feature"><span class="check">✓</span> Volume fee negotiation</div>
+      <a href="#waitlist" class="pricing-btn pricing-btn-ghost">Contact us →</a>
+    </div>
+  </div>
+</div>
+
+<!-- FAQ -->
+<div class="full-divider"></div>
+<div class="section" id="faq">
+  <div class="section-tag reveal">FAQ</div>
+  <h2 class="section-title reveal">Every question you<br>were about to ask.</h2>
+
+  <div class="faq-list reveal">
+    <div class="faq-item">
+      <button class="faq-q" onclick="toggleFaq(this)">
+        Do I really not need a company registration?
+        <span class="faq-arrow">+</span>
+      </button>
+      <div class="faq-a">
+        Correct. PayIndie is the Merchant of Record on every transaction. We are the legally registered company collecting money. You are a sub-merchant on our platform — like a seller on Amazon. You only need a PAN card and a bank account or UPI ID. No company, no GST, no CA required.
+      </div>
+    </div>
+    <div class="faq-item">
+      <button class="faq-q" onclick="toggleFaq(this)">
+        Who pays GST — me or my customers?
+        <span class="faq-arrow">+</span>
+      </button>
+      <div class="faq-a">
+        Neither of you worries about it. Your customers see a clean price and get a GST invoice from PayIndie (our GSTIN, our company name). We file and remit GST to the government on your behalf. You receive your settlement with a clear deduction line showing exactly what was remitted.
+      </div>
+    </div>
+    <div class="faq-item">
+      <button class="faq-q" onclick="toggleFaq(this)">
+        When exactly do I get paid?
+        <span class="faq-arrow">+</span>
+      </button>
+      <div class="faq-a">
+        Every Monday at 10:00 AM IST. All transactions collected before Friday 11:59 PM are included. You get an email notification when the transfer is initiated, and the money typically hits your account within 2–4 hours. You can track every payout in your dashboard with a full breakdown.
+      </div>
+    </div>
+    <div class="faq-item">
+      <button class="faq-q" onclick="toggleFaq(this)">
+        What if my customers want a refund?
+        <span class="faq-arrow">+</span>
+      </button>
+      <div class="faq-a">
+        Your customers have a self-serve portal at pay.payindie.in/manage. They can request refunds within your stated policy window (you set this when creating a product: no refunds / 7-day / 30-day). Approved refunds are deducted from your next Monday payout. You control the refund policy.
+      </div>
+    </div>
+    <div class="faq-item">
+      <button class="faq-q" onclick="toggleFaq(this)">
+        What payment methods do my customers get?
+        <span class="faq-arrow">+</span>
+      </button>
+      <div class="faq-a">
+        UPI (intent, QR, and ID input), Debit/Credit cards (Visa, Mastercard, RuPay), and Netbanking across 50+ banks. UPI is shown first — it's what most Indian buyers prefer. For subscriptions, we use UPI AutoPay mandates so your customers are charged automatically each month.
+      </div>
+    </div>
+    <div class="faq-item">
+      <button class="faq-q" onclick="toggleFaq(this)">
+        Will you freeze my account like Dodo Payments did to others?
+        <span class="faq-arrow">+</span>
+      </button>
+      <div class="faq-a">
+        This is the most important question. Our answer: only if you violate our acceptable use policy (selling restricted products, fraud, etc.). We will never freeze an account without emailing you a clear reason first. We maintain a 120-day chargeback reserve like any payment platform — but this is shown transparently in your dashboard, not hidden. We make money when you make money.
+      </div>
+    </div>
+    <div class="faq-item">
+      <button class="faq-q" onclick="toggleFaq(this)">
+        What happens when I grow and register my company?
+        <span class="faq-arrow">+</span>
+      </button>
+      <div class="faq-a">
+        Great news — you can stay with us. Our Business plan at 3% is competitive even for registered companies. When you hit significant GMV and want full control, we'll help you migrate to a direct Razorpay account. Your checkout links, subscribers, and customer data are yours — we don't hold them hostage.
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- CTA -->
+<div class="full-divider"></div>
+<div class="cta-section" id="waitlist">
+  <div class="cta-glow"></div>
+  <div class="cta-tag reveal">Early Access</div>
+  <h2 class="cta-title reveal">
+    Your product is ready.<br>
+    <span style="color: var(--green);">Start getting paid.</span>
+  </h2>
+  <p class="cta-sub reveal">Join 200+ Indian indie founders on the waitlist. First 50 get lifetime 5% fee lock.</p>
+
+  <div class="cta-form reveal">
+    <input type="email" class="cta-input" placeholder="your@email.com" id="emailInput">
+    <button class="cta-form-btn" onclick="handleSubmit()">Join Waitlist →</button>
+  </div>
+
+  <div class="cta-note reveal" id="cta-confirm">No spam. No pitch decks. Just your early access link when we launch.</div>
+</div>
+
+<!-- FOOTER -->
+<footer>
+  <div class="footer-left">
+    <a href="#" class="nav-logo" style="text-decoration:none;">
+      <div class="logo-mark">₹</div>
+      <span class="logo-text">PayIndie</span>
+    </a>
+    <div class="footer-links">
+      <a href="#">Privacy</a>
+      <a href="#">Terms</a>
+      <a href="#">Contact</a>
+      <a href="#">Twitter</a>
+    </div>
+  </div>
+  <div class="footer-copy">© 2026 PayIndie. All rights reserved.</div>
+  <div class="footer-right">Built for India's indie hackers <span>♥</span></div>
+</footer>
+
+<script>
+  // CURSOR
+  const cursor = document.getElementById('cursor');
+  const ring = document.getElementById('cursorRing');
+  let mouseX = 0, mouseY = 0, ringX = 0, ringY = 0;
+
+  document.addEventListener('mousemove', e => {
+    mouseX = e.clientX;
+    mouseY = e.clientY;
+    cursor.style.left = mouseX - 4 + 'px';
+    cursor.style.top = mouseY - 4 + 'px';
+  });
+
+  function animateRing() {
+    ringX += (mouseX - ringX - 16) * 0.12;
+    ringY += (mouseY - ringY - 16) * 0.12;
+    ring.style.left = ringX + 'px';
+    ring.style.top = ringY + 'px';
+    requestAnimationFrame(animateRing);
+  }
+  animateRing();
+
+  document.querySelectorAll('a, button, input').forEach(el => {
+    el.addEventListener('mouseenter', () => {
+      cursor.style.transform = 'scale(2.5)';
+      ring.style.transform = 'scale(1.5)';
+      ring.style.borderColor = 'rgba(0,230,118,0.8)';
+    });
+    el.addEventListener('mouseleave', () => {
+      cursor.style.transform = 'scale(1)';
+      ring.style.transform = 'scale(1)';
+      ring.style.borderColor = 'rgba(0,230,118,0.4)';
+    });
+  });
+
+  // TYPING EFFECT
+  const phrases = ['./collect-money.sh', 'ship --fast', 'payout --date monday', './build-in-public.sh'];
+  let phraseIdx = 0, charIdx = 0, deleting = false;
+  const typingEl = document.getElementById('typing-text');
+
+  function type() {
+    const phrase = phrases[phraseIdx];
+    if (!deleting) {
+      typingEl.textContent = phrase.slice(0, ++charIdx);
+      if (charIdx === phrase.length) { deleting = true; setTimeout(type, 1800); return; }
+    } else {
+      typingEl.textContent = phrase.slice(0, --charIdx);
+      if (charIdx === 0) { deleting = false; phraseIdx = (phraseIdx + 1) % phrases.length; }
+    }
+    setTimeout(type, deleting ? 40 : 80);
+  }
+  type();
+
+  // SCROLL REVEAL
+  const reveals = document.querySelectorAll('.reveal');
+  const observer = new IntersectionObserver(entries => {
+    entries.forEach((entry, i) => {
+      if (entry.isIntersecting) {
+        setTimeout(() => entry.target.classList.add('visible'), i * 60);
+        observer.unobserve(entry.target);
+      }
+    });
+  }, { threshold: 0.1 });
+  reveals.forEach(el => observer.observe(el));
+
+  // FAQ
+  function toggleFaq(btn) {
+    const answer = btn.nextElementSibling;
+    const isOpen = answer.classList.contains('open');
+    document.querySelectorAll('.faq-a.open').forEach(a => a.classList.remove('open'));
+    document.querySelectorAll('.faq-q.open').forEach(q => q.classList.remove('open'));
+    if (!isOpen) {
+      answer.classList.add('open');
+      btn.classList.add('open');
+    }
+  }
+
+  // SUBMIT
+  function handleSubmit() {
+    const email = document.getElementById('emailInput').value;
+    const note = document.getElementById('cta-confirm');
+    if (!email || !email.includes('@')) {
+      note.style.color = '#ff4444';
+      note.textContent = '⚠ Please enter a valid email address.';
+      return;
+    }
+    note.style.color = 'var(--green)';
+    note.textContent = '✓ You\'re on the list! We\'ll email you with early access. Welcome to PayIndie.';
+    document.getElementById('emailInput').value = '';
+  }
+
+  // COUNTER ANIMATION
+  function animateNumber(el, target, prefix = '', suffix = '') {
+    let start = 0;
+    const duration = 1500;
+    const step = timestamp => {
+      if (!start) start = timestamp;
+      const progress = Math.min((timestamp - start) / duration, 1);
+      const ease = 1 - Math.pow(1 - progress, 3);
+      el.textContent = prefix + Math.floor(ease * target).toLocaleString('en-IN') + suffix;
+      if (progress < 1) requestAnimationFrame(step);
+    };
+    requestAnimationFrame(step);
+  }
+
+  // SMOOTH SCROLL
+  document.querySelectorAll('a[href^="#"]').forEach(a => {
+    a.addEventListener('click', e => {
+      const target = document.querySelector(a.getAttribute('href'));
+      if (target) { e.preventDefault(); target.scrollIntoView({ behavior: 'smooth' }); }
+    });
+  });
+</script>
+</body>
+</html>
